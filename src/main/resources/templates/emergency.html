@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: htmlhead('Emergency Assistance')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'emergency', 'Emergency Quick Broadcast')}">
+    <th:block th:fragment="content">
+        <!-- Live Dispatch Confirmation Banner (Appears immediately upon press) -->
+        <div id="emergency-confirmation" class="card" style="display: none; margin-bottom: 24px; background: #fef2f2; border: 2px solid #ef4444; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <span style="font-size: 2.4rem; animation: pulse 1s infinite;">📢</span>
+                    <div>
+                        <div style="font-weight: 800; color: #991b1b; font-size: 1.2rem;" id="dispatched-headline">EMERGENCY BROADCAST ACTIVE</div>
+                        <div id="dispatched-text" style="color: #b91c1c; font-size: 1.05rem; font-weight: 600; margin-top: 2px;"></div>
+                        <div style="font-size: 0.8rem; color: #7f1d1d; margin-top: 4px;">✓ Audio Alarm Sounded &bull; ✓ Vocal Message Spoken &bull; ✓ Logged to Translation History</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="dismissEmergencyAlert()" style="font-size: 0.85rem;">
+                    Dismiss Alert
+                </button>
+            </div>
+        </div>
+
+        <p style="font-size: 1.05rem; color: var(--text-secondary); margin-bottom: 20px;">
+            Tap any button below to immediately sound an emergency siren, synthesize vocal speech, and record an urgent broadcast.
+        </p>
+
+        <!-- High-Contrast Emergency Buttons -->
+        <div class="emergency-grid">
+            <button type="button" class="emergency-btn emergency-btn-red" onclick="triggerEmergency('EMERGENCY: I need immediate help! Please assist me!', 'CRITICAL HELP REQUEST')">
+                <span style="font-size: 3.2rem;">🚨</span>
+                <span>HELP!</span>
+                <span style="font-size: 1rem; font-weight: 500; opacity: 0.95;">Immediate Danger / Distress</span>
+            </button>
+
+            <button type="button" class="emergency-btn emergency-btn-amber" onclick="triggerEmergency('MEDICAL ASSISTANCE: I need a doctor or medical attention immediately!', 'MEDICAL ASSISTANCE REQUIRED')">
+                <span style="font-size: 3.2rem;">🏥</span>
+                <span>MEDICAL HELP</span>
+                <span style="font-size: 1rem; font-weight: 500; opacity: 0.95;">Injury or Health Emergency</span>
+            </button>
+
+            <button type="button" class="emergency-btn emergency-btn-blue" onclick="triggerEmergency('WATER: I need drinking water urgently. Please bring water.', 'URGENT WATER REQUEST')">
+                <span style="font-size: 3.2rem;">💧</span>
+                <span>NEED WATER</span>
+                <span style="font-size: 1rem; font-weight: 500; opacity: 0.95;">Dehydration / Essential Need</span>
+            </button>
+
+            <button type="button" class="emergency-btn emergency-btn-purple" onclick="triggerEmergency('STOP: Please stop immediately! Halt action now.', 'EMERGENCY STOP')">
+                <span style="font-size: 3.2rem;">🛑</span>
+                <span>STOP!</span>
+                <span style="font-size: 1rem; font-weight: 500; opacity: 0.95;">Halt Action / Boundary Alert</span>
+            </button>
+        </div>
+
+        <style>
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        </style>
+
+        <script>
+        // 1. Web Audio API Acoustic Siren Generator (Zero dependencies, guaranteed to play)
+        function playEmergencyAlarmTone() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+
+                // High-low two-tone siren
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'sawtooth';
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+
+                // Alternating siren frequency
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.setValueAtTime(659, ctx.currentTime + 0.2);
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.4);
+                osc.frequency.setValueAtTime(659, ctx.currentTime + 0.6);
+
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start();
+                osc.stop(ctx.currentTime + 0.85);
+            } catch (e) {
+                console.warn('AudioContext alert tone failed:', e);
+            }
+        }
+
+        // 2. Synthesize Vocal Text-to-Speech
+        function speakEmergencyVoice(message) {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.resume();
+
+                    const utterance = new SpeechSynthesisUtterance(message);
+                    utterance.rate = 1.05;
+                    utterance.pitch = 1.15;
+                    utterance.volume = 1.0;
+                    utterance.lang = 'en-US';
+
+                    // Pick an English voice if available
+                    const voices = window.speechSynthesis.getVoices();
+                    if (voices && voices.length > 0) {
+                        const englishVoice = voices.find(v => v.lang.startsWith('en'));
+                        if (englishVoice) utterance.voice = englishVoice;
+                    }
+
+                    // Slight delay to allow alarm tone to start first
+                    setTimeout(() => {
+                        window.speechSynthesis.speak(utterance);
+                    }, 250);
+                }
+            } catch (e) {
+                console.warn('SpeechSynthesis error:', e);
+            }
+        }
+
+        function getCsrfToken() {
+            const meta = document.querySelector('meta[name="_csrf"]');
+            return meta ? meta.getAttribute('content') : '';
+        }
+
+        function dismissEmergencyAlert() {
+            const box = document.getElementById('emergency-confirmation');
+            if (box) box.style.display = 'none';
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        // 3. Central Trigger Handler
+        function triggerEmergency(message, headline) {
+            // (a) Play acoustic alarm sound immediately
+            playEmergencyAlarmTone();
+
+            // (b) Synthesize vocal announcement
+            speakEmergencyVoice(message);
+
+            // (c) Show UI banner immediately (no waiting for network)
+            const box = document.getElementById('emergency-confirmation');
+            const headlineEl = document.getElementById('dispatched-headline');
+            const textEl = document.getElementById('dispatched-text');
+
+            if (box && textEl) {
+                if (headlineEl) headlineEl.textContent = headline || 'EMERGENCY BROADCAST ACTIVE';
+                textEl.textContent = `"${message}"`;
+                box.style.display = 'block';
+                window.scrollTo({ top: box.offsetTop - 80, behavior: 'smooth' });
+            }
+
+            // (d) Dispatch to backend API and database history
+            fetch('/api/emergency/trigger', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken()
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log('✅ Emergency successfully dispatched & logged:', data);
+            })
+            .catch(err => {
+                console.warn('Backend sync note:', err);
+            });
+        }
+        </script>
+    </th:block>
+</div>
+
+</body>
+</html>

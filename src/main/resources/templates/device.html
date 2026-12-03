@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: htmlhead('Device & Telemetry Monitoring')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'device', 'Hardware Telemetry & Sensor Diagnostics')}">
+    <th:block th:fragment="content">
+        <!-- Telemetry Status Grid -->
+        <div class="grid-4" style="margin-bottom: 24px;">
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Connection Status</div>
+                <div style="font-size: 1.4rem; font-weight: 800; margin: 8px 0;">
+                    <span th:class="${status.status == 'CONNECTED'} ? 'badge badge-hardware' : 'badge badge-disconnected'"
+                          th:text="${status.status}">CONNECTED</span>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);" th:text="'Source: ' + ${status.source}">SIMULATED</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Estimated Battery</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--success); margin: 6px 0;"
+                     th:text="${status.batteryPercent} + '%'">95%</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">LiPo / Power Bank Voltage Level</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">WebSocket Latency</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--primary); margin: 6px 0;"
+                     th:text="${status.pingMs} + ' ms'">4 ms</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Round-trip ping time</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Recognition Pipeline</div>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--secondary); margin: 8px 0;">
+                    <span class="badge badge-ready" th:text="${status.mode}">SOFTWARE</span>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Inference Location</div>
+            </div>
+        </div>
+
+        <!-- Hardware Wiring & Pin Mapping Specification -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">
+                    <span>ESP32 Hardware Pin Allocation (ADC1 & I2C)</span>
+                </div>
+                <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 16px;">
+                    Wiring rules applied for reliable operation: all flex sensors are placed in 10K voltage dividers powered strictly at 3.3V on ADC1 pins (ADC2 is reserved/disabled during Wi-Fi operation).
+                </p>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Sensor Channel</th>
+                            <th>ESP32 GPIO Pin & Bus</th>
+                            <th>Operating Range</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Thumb Flex</strong></td>
+                            <td>GPIO 36 (SENSOR_VP) - ADC1_CH0</td>
+                            <td>0.0V - 3.3V (10k Divider)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Index Flex</strong></td>
+                            <td>GPIO 39 (SENSOR_VN) - ADC1_CH3</td>
+                            <td>0.0V - 3.3V (10k Divider)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Middle Flex</strong></td>
+                            <td>GPIO 34 - ADC1_CH6</td>
+                            <td>0.0V - 3.3V (10k Divider)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ring Flex</strong></td>
+                            <td>GPIO 35 - ADC1_CH7</td>
+                            <td>0.0V - 3.3V (10k Divider)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Little Flex</strong></td>
+                            <td>GPIO 32 - ADC1_CH4</td>
+                            <td>0.0V - 3.3V (10k Divider)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>MPU6050 SDA</strong></td>
+                            <td>GPIO 21 (I2C Data)</td>
+                            <td>3.3V with pull-up</td>
+                        </tr>
+                        <tr>
+                            <td><strong>MPU6050 SCL</strong></td>
+                            <td>GPIO 22 (I2C Clock)</td>
+                            <td>3.3V with pull-up</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Diagnostics & Calibration State -->
+            <div class="card">
+                <div class="card-title">Telemetry & Calibration Info</div>
+                <div style="background: var(--bg-main); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 16px;">
+                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Device ID</div>
+                    <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);" th:text="${diagnostics.get('deviceId')}">ESP32_GLOVE_01</div>
+                </div>
+
+                <div style="background: var(--bg-main); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 16px;">
+                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Firmware Build</div>
+                    <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);" th:text="${diagnostics.get('firmwareVersion')}">v1.0.0-ESP32-STABLE</div>
+                </div>
+
+                <div style="background: var(--bg-main); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 16px;">
+                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Sensor Sampling Frequency</div>
+                    <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);">25 Hz - 50 Hz (Low-latency streaming)</div>
+                </div>
+
+                <a th:href="@{/simulator}" class="btn btn-secondary" style="width: 100%;">
+                    Test Input via Virtual Simulator
+                </a>
+            </div>
+        </div>
+    </th:block>
+</div>
+
+</body>
+</html>

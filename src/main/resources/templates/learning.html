@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: htmlhead('Learning Mode')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'learning', 'Sign Gesture Learning Academy')}">
+    <th:block th:fragment="content">
+        <!-- Learning Progress Overview -->
+        <div class="grid-3" style="margin-bottom: 24px;">
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Successful Attempts</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--success);" th:text="${successfulCount}">0</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Practised correctly</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Average Mastery Score</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--primary);" th:text="${averageScore} + '%'">0%</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Sensor match precision</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Catalogue Vocabulary</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--secondary);" th:text="${#lists.size(gestures)}">8</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Available standard gestures</div>
+            </div>
+        </div>
+
+        <!-- Gesture Catalogue & Practice Cards -->
+        <div class="card">
+            <div class="card-title">
+                <span>Standard Sign Gesture Catalogue</span>
+            </div>
+            <div class="grid-2">
+                <div th:each="g : ${gestures}" class="card" style="margin-bottom: 0; background: var(--bg-main);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                        <div>
+                            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);" th:text="${g.displayLabel}">Hello</h3>
+                            <span class="badge badge-ready" th:text="${g.category}">GREETING</span>
+                        </div>
+                        <button type="button" class="btn btn-primary"
+                                th:data-code="${g.gestureCode}"
+                                th:data-label="${g.displayLabel}"
+                                onclick="startPractice(this.getAttribute('data-code'), this.getAttribute('data-label'))">
+                            Practise Gesture
+                        </button>
+                    </div>
+
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 14px;" th:text="${g.description}">
+                        Open palm facing forward with slight wave
+                    </p>
+
+                    <!-- Sensor Expectation Hints -->
+                    <div style="font-size: 0.82rem; background: #ffffff; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+                        <div style="font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">Expected Hand Pose:</div>
+                        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; color: var(--text-secondary);">
+                            <div>Thumb: <strong th:text="${g.flexThumbExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
+                            <div>Index: <strong th:text="${g.flexIndexExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
+                            <div>Middle: <strong th:text="${g.flexMiddleExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
+                            <div>Ring: <strong th:text="${g.flexRingExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
+                            <div>Pinky: <strong th:text="${g.flexLittleExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Practice Verification Modal / Box -->
+        <div id="practice-dialog" class="card" style="display: none; border-color: var(--primary); background: #f0f9ff;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3 id="target-gesture-title" style="color: var(--primary); font-weight: 700;">Practising Gesture: HELLO</h3>
+                <button type="button" class="btn btn-secondary" onclick="closePractice()">Close</button>
+            </div>
+            <p style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 16px;">
+                Move the Virtual Simulator sliders or form the gesture with your physical glove. When the AI detects the gesture, it will evaluate and score your accuracy.
+            </p>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <span id="practice-feedback-badge" class="badge badge-ready" style="font-size: 1rem; padding: 8px 16px;">
+                    Awaiting Target Gesture...
+                </span>
+                <span id="practice-score-text" style="font-weight: 700; font-size: 1.1rem; color: var(--text-primary);"></span>
+            </div>
+        </div>
+
+        <script>
+        let currentTargetCode = null;
+        let currentTargetLabel = null;
+        let practiceStartTime = 0;
+
+        function startPractice(code, label) {
+            currentTargetCode = code;
+            currentTargetLabel = label;
+            practiceStartTime = Date.now();
+
+            const dlg = document.getElementById('practice-dialog');
+            const title = document.getElementById('target-gesture-title');
+            const badge = document.getElementById('practice-feedback-badge');
+            const scoreText = document.getElementById('practice-score-text');
+
+            if (dlg) dlg.style.display = 'block';
+            if (title) title.textContent = `Practising: ${label}`;
+            if (badge) {
+                badge.textContent = `Perform "${label}" with Simulator/Glove`;
+                badge.className = 'badge badge-ready';
+            }
+            if (scoreText) scoreText.textContent = '';
+            window.scrollTo({ top: dlg.offsetTop - 100, behavior: 'smooth' });
+        }
+
+        function closePractice() {
+            currentTargetCode = null;
+            document.getElementById('practice-dialog').style.display = 'none';
+        }
+
+        function getCsrfToken() {
+            const meta = document.querySelector('meta[name="_csrf"]');
+            return meta ? meta.getAttribute('content') : '';
+        }
+
+        // Listen to WebSocket events to score practice
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.signGloveSocket) {
+                window.signGloveSocket.on('gestureEvent', (event) => {
+                    if (!currentTargetCode) return;
+
+                    if (event.gesture === currentTargetCode && event.stable) {
+                        const badge = document.getElementById('practice-feedback-badge');
+                        const scoreText = document.getElementById('practice-score-text');
+                        const score = Math.round(event.confidence * 100);
+
+                        if (badge) {
+                            badge.textContent = `✅ Correct! Match Score: ${score}%`;
+                            badge.className = 'badge badge-hardware';
+                        }
+                        if (scoreText) {
+                            scoreText.textContent = `Attempt Duration: ${((Date.now() - practiceStartTime) / 1000).toFixed(1)}s`;
+                        }
+
+                        // Record attempt in database
+                        fetch('/api/learning/practice', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': getCsrfToken()
+                            },
+                            body: JSON.stringify({
+                                gestureCode: currentTargetCode,
+                                successful: true,
+                                score: score,
+                                durationMs: Date.now() - practiceStartTime
+                            })
+                        });
+
+                        currentTargetCode = null; // complete practice trial
+                    }
+                });
+            }
+        });
+        </script>
+    </th:block>
+</div>
+
+</body>
+</html>

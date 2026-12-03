@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: htmlhead('AI Analytics & Model Performance')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'analytics', 'Edge AI Analytics & Model Benchmark')}">
+    <th:block th:fragment="content">
+        <!-- Prominent Scientific Rigor Disclaimer -->
+        <div style="background-color: var(--warning-light); border: 1px solid #fde68a; border-radius: var(--radius-md); padding: 14px 20px; margin-bottom: 24px;">
+            <div style="font-weight: 700; color: #92400e; font-size: 0.95rem; margin-bottom: 2px;">
+                📊 BENCHMARK METHODOLOGY: <span th:text="${metrics.datasetNotice}">simulated-data performance</span>
+            </div>
+            <div style="font-size: 0.85rem; color: #b45309;">
+                All metrics reported below are calculated on held-out synthetic test vectors with Gaussian sensor jitter. In accordance with project engineering rules, <strong>these are simulated-data results and NOT real-world physical glove accuracy</strong>. Real physical accuracy will be measured during Phase 12 hardware validation.
+            </div>
+        </div>
+
+        <!-- Classifier Selector & C++ Header Export -->
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span style="font-weight: 600; font-size: 0.95rem;">Model Algorithm:</span>
+                <a th:href="@{/analytics(model='DECISION_TREE')}"
+                   th:classappend="${selectedModel == 'DECISION_TREE'} ? 'btn-primary' : 'btn-secondary'" class="btn">
+                    Pruned Decision Tree (Recommended)
+                </a>
+                <a th:href="@{/analytics(model='KNN')}"
+                   th:classappend="${selectedModel == 'KNN'} ? 'btn-primary' : 'btn-secondary'" class="btn">
+                    K-Nearest Neighbors (KNN)
+                </a>
+            </div>
+            <div>
+                <a th:href="@{/analytics/export-cpp}" class="btn btn-primary">
+                    <span>⬇️</span> Export C++ Header for ESP32 (gesture_model.h)
+                </a>
+            </div>
+        </div>
+
+        <!-- Macro Metrics Grid -->
+        <div class="grid-4" style="margin-bottom: 24px;">
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Overall Accuracy</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--primary); margin: 6px 0;"
+                     th:text="${#numbers.formatPercent(metrics.overallAccuracy, 1, 1)}">96.5%</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);" th:text="${metrics.totalSimulatedSamples} + ' test samples'">400 test samples</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Macro Precision</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--secondary); margin: 6px 0;"
+                     th:text="${#numbers.formatPercent(metrics.overallPrecision, 1, 1)}">95.8%</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Across 8 gesture classes</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Macro Recall</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--success); margin: 6px 0;"
+                     th:text="${#numbers.formatPercent(metrics.overallRecall, 1, 1)}">96.0%</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Sensitivity on holdout</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Macro F1-Score</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: #7c3aed; margin: 6px 0;"
+                     th:text="${#numbers.formatPercent(metrics.overallF1, 1, 1)}">95.9%</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Harmonic mean</div>
+            </div>
+        </div>
+
+        <!-- Per-Class Metrics Table -->
+        <div class="card">
+            <div class="card-title">Per-Class Precision, Recall & F1 Breakdown</div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Gesture Label</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1-Score</th>
+                        <th>Edge AI Feasibility</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="cls : ${metrics.classes}">
+                        <td style="font-weight: 700; color: var(--text-primary);" th:text="${cls}">HELLO</td>
+                        <td>
+                            <span class="badge badge-ready" th:text="${#numbers.formatPercent(metrics.classPrecision.get(cls), 1, 1)}">96%</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-hardware" th:text="${#numbers.formatPercent(metrics.classRecall.get(cls), 1, 1)}">95%</span>
+                        </td>
+                        <td>
+                            <strong th:text="${#numbers.formatPercent(metrics.classF1.get(cls), 1, 1)}">95.5%</strong>
+                        </td>
+                        <td>
+                            <span style="color: var(--success); font-weight: 600; font-size: 0.85rem;">✓ Microsecond C++ Eval</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Confusion Matrix -->
+        <div class="card">
+            <div class="card-title">
+                <span>Confusion Matrix (Held-out Test Samples)</span>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Rows: Ground Truth | Columns: Model Prediction</span>
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="table" style="text-align: center;">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">Truth \ Pred</th>
+                            <th th:each="col : ${metrics.classes}" th:text="${col}">HELLO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="row, rowStat : ${metrics.confusionMatrix}">
+                            <td style="text-align: left; font-weight: 700;" th:text="${metrics.classes.get(rowStat.index)}">HELLO</td>
+                            <td th:each="cell, cellStat : ${row}"
+                                th:style="${rowStat.index == cellStat.index} ? 'background-color: var(--primary-light); font-weight: 700; color: var(--primary);' : 'color: var(--text-muted);'"
+                                th:text="${cell}">
+                                50
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </th:block>
+</div>
+
+</body>
+</html>

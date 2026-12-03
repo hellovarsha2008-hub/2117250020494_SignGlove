@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: htmlhead('Admin Dashboard')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'admin', 'System Administration & Gesture Management')}">
+    <th:block th:fragment="content">
+        <!-- Metric Summary -->
+        <div class="grid-2" style="margin-bottom: 24px;">
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Registered Users</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--primary);" th:text="${totalUsers}">1</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Accounts in database</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Active Gestures</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--success);" th:text="${totalGestures}">8</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Configured vocabulary</div>
+            </div>
+        </div>
+
+        <!-- Gesture Vocabulary Management (Database Extensible) -->
+        <div class="card">
+            <div class="card-title">
+                <span>Gesture Vocabulary Management</span>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">
+                Gestures are persisted in MySQL. You can add new gestures with specific expected finger positions and spatial orientation without writing any code.
+            </p>
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Display Label</th>
+                        <th>Category</th>
+                        <th>Expected Bend (T / I / M / R / P)</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="g : ${gestures}">
+                        <td><code style="font-weight: 700; color: var(--primary);" th:text="${g.gestureCode}">HELLO</code></td>
+                        <td th:text="${g.displayLabel}">Hello</td>
+                        <td>
+                            <span class="badge badge-ready" th:text="${g.category}">GENERAL</span>
+                        </td>
+                        <td style="font-family: monospace; font-size: 0.85rem;"
+                            th:text="${g.flexThumbExpected + ' / ' + g.flexIndexExpected + ' / ' + g.flexMiddleExpected + ' / ' + g.flexRingExpected + ' / ' + g.flexLittleExpected}">
+                            0.1 / 0.1 / 0.1 / 0.1 / 0.1
+                        </td>
+                        <td>
+                            <span th:class="${g.active} ? 'badge badge-hardware' : 'badge badge-disconnected'"
+                                  th:text="${g.active} ? 'ACTIVE' : 'INACTIVE'">ACTIVE</span>
+                        </td>
+                        <td style="display: flex; gap: 8px;">
+                            <a th:href="@{/admin/gestures/toggle/{id}(id=${g.id})}" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem;">
+                                Toggle
+                            </a>
+                            <a th:href="@{/admin/gestures/delete/{id}(id=${g.id})}"
+                               onclick="return confirm('Delete gesture from database?');"
+                               class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem; color: var(--danger);">
+                                Delete
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Add New Gesture Form -->
+        <div class="card">
+            <div class="card-title">Add New Gesture to Vocabulary</div>
+            <form th:action="@{/admin/gestures/add}" th:object="${newGesture}" method="post">
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label class="form-label">Gesture Code (Uppercase)</label>
+                        <input type="text" th:field="*{gestureCode}" class="form-control" placeholder="e.g. PLEASE" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Display Label</label>
+                        <input type="text" th:field="*{displayLabel}" class="form-control" placeholder="e.g. Please" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Category</label>
+                        <input type="text" th:field="*{category}" class="form-control" placeholder="e.g. POLITE">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Description / Hand Movement Instructions</label>
+                    <input type="text" th:field="*{description}" class="form-control" placeholder="Flat hand rubbing circular motion on chest">
+                </div>
+
+                <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 8px;">Expected Normalized Flex Values (0.0 Straight - 1.0 Bent)</div>
+                <div class="grid-4" style="grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px;">
+                    <div>
+                        <label class="form-label" style="font-size: 0.78rem;">Thumb</label>
+                        <input type="number" step="0.05" min="0" max="1" th:field="*{flexThumbExpected}" class="form-control" value="0.10">
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.78rem;">Index</label>
+                        <input type="number" step="0.05" min="0" max="1" th:field="*{flexIndexExpected}" class="form-control" value="0.10">
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.78rem;">Middle</label>
+                        <input type="number" step="0.05" min="0" max="1" th:field="*{flexMiddleExpected}" class="form-control" value="0.10">
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.78rem;">Ring</label>
+                        <input type="number" step="0.05" min="0" max="1" th:field="*{flexRingExpected}" class="form-control" value="0.10">
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.78rem;">Pinky</label>
+                        <input type="number" step="0.05" min="0" max="1" th:field="*{flexLittleExpected}" class="form-control" value="0.10">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <span>➕</span> Add Gesture to Database
+                </button>
+            </form>
+        </div>
+
+        <!-- User Accounts Table -->
+        <div class="card">
+            <div class="card-title">Registered User Accounts</div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Enabled</th>
+                        <th>Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="u : ${users}">
+                        <td><strong th:text="${u.username}">admin</strong></td>
+                        <td th:text="${u.fullName}">Administrator</td>
+                        <td th:text="${u.email}">admin@signglove.com</td>
+                        <td>
+                            <span class="badge badge-ready" th:text="${u.role}">ROLE_ADMIN</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-hardware" th:text="${u.enabled ? 'YES' : 'NO'}">YES</span>
+                        </td>
+                        <td style="color: var(--text-muted); font-size: 0.85rem;" th:text="${#temporals.format(u.createdAt, 'yyyy-MM-dd')}">2026-11-26</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+</div>
+
+</body>
+</html>

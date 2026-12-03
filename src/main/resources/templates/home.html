@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SignGlove | Edge AI Smart Sign Language Translation</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body style="background-color: #ffffff;">
+
+<header style="border-bottom: 1px solid var(--border-color); padding: 16px 40px; display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="logo-badge">SG</div>
+        <div class="brand-name">SignGlove</div>
+    </div>
+    <div style="display: flex; gap: 12px;">
+        <th:block th:if="${!isAuthenticated}">
+            <a th:href="@{/login}" class="btn btn-secondary">Sign In</a>
+            <a th:href="@{/register}" class="btn btn-primary">Create Account</a>
+        </th:block>
+        <th:block th:if="${isAuthenticated}">
+            <a th:href="@{/dashboard}" class="btn btn-primary">Go to Dashboard</a>
+        </th:block>
+    </div>
+</header>
+
+<main style="max-width: 1100px; margin: 60px auto; padding: 0 24px;">
+    <!-- Hero Section -->
+    <section style="text-align: center; margin-bottom: 60px;">
+        <span class="badge badge-simulated" style="margin-bottom: 16px;">PHASE 1: VIRTUAL SIMULATOR READY • HARDWARE PREPARED</span>
+        <h1 style="font-size: 3.2rem; font-weight: 800; line-height: 1.2; color: var(--text-primary); margin-bottom: 20px;">
+            Bridging the Silence with <span style="color: var(--primary);">Edge AI</span>
+        </h1>
+        <p style="font-size: 1.25rem; color: var(--text-secondary); max-width: 780px; margin: 0 auto 32px;">
+            SignGlove translates hand shape and motion into natural spoken words and constructed sentences in real time. Designed to empower speech- and hearing-impaired people with two-way conversation.
+        </p>
+        <div style="display: flex; justify-content: center; gap: 16px;">
+            <a th:href="@{/register}" class="btn btn-primary btn-lg">Get Started Free</a>
+            <a th:href="@{/simulator}" class="btn btn-secondary btn-lg">Launch Virtual Simulator</a>
+        </div>
+    </section>
+
+    <!-- 3 Core Pillars Grid -->
+    <section class="grid-3" style="margin-bottom: 60px;">
+        <div class="card">
+            <div style="font-size: 2.2rem; margin-bottom: 12px;">🖐️</div>
+            <h3 style="margin-bottom: 8px;">Multi-Sensor Fusion</h3>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                Five flex sensors track finger bend values, while an MPU6050 6-axis accelerometer/gyroscope captures spatial hand orientation and movement gestures.
+            </p>
+        </div>
+        <div class="card">
+            <div style="font-size: 2.2rem; margin-bottom: 12px;">⚡</div>
+            <h3 style="margin-bottom: 8px;">Two Recognition Modes</h3>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                Run recognition on the Java backend in <strong>Software Mode</strong>, or deploy ultra-compact decision tree rules onto the ESP32 in <strong>Edge AI Mode</strong> for millisecond local inference.
+            </p>
+        </div>
+        <div class="card">
+            <div style="font-size: 2.2rem; margin-bottom: 12px;">💬</div>
+            <h3 style="margin-bottom: 8px;">Two-Way Conversation</h3>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                Gestures build into spoken sentences via browser Text-to-Speech, while conversation partners can reply using Speech-to-Text microphone transcription.
+            </p>
+        </div>
+    </section>
+
+    <!-- Architecture & Hardware Specs -->
+    <section class="card" style="background-color: var(--bg-main); border-color: var(--border-color); padding: 36px;">
+        <h2 style="font-size: 1.5rem; margin-bottom: 16px;">Hardware Architecture (ESP32 DevKit)</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 20px;">
+            The software pipeline is completely decoupled via the <code>SensorDataSource</code> abstraction. When you are ready to connect physical hardware, the ESP32 streams to the exact same raw WebSocket endpoint.
+        </p>
+        <div class="grid-2">
+            <div>
+                <h4 style="margin-bottom: 8px;">Confirmed Hardware Components</h4>
+                <ul style="color: var(--text-secondary); padding-left: 20px; line-height: 1.8;">
+                    <li><strong>ESP32 DevKit:</strong> Wi-Fi + Bluetooth Low Energy</li>
+                    <li><strong>MPU6050:</strong> I2C interface (SDA: GPIO 21, SCL: GPIO 22)</li>
+                    <li><strong>5x Flex Sensors:</strong> 10K voltage dividers at 3.3V</li>
+                    <li><strong>ADC Pins:</strong> ADC1 channels (GPIO 32, 33, 34, 35, 36)</li>
+                </ul>
+            </div>
+            <div>
+                <h4 style="margin-bottom: 8px;">Software Stack</h4>
+                <ul style="color: var(--text-secondary); padding-left: 20px; line-height: 1.8;">
+                    <li><strong>Backend:</strong> Java 17+, Spring Boot 3, Spring Security</li>
+                    <li><strong>Persistence:</strong> MySQL 8 with Spring Data JPA</li>
+                    <li><strong>Real-time Layer:</strong> Raw RFC 6455 WebSockets</li>
+                    <li><strong>Edge AI ML:</strong> Pruned Decision Tree with C++ exporter</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer style="border-top: 1px solid var(--border-color); text-align: center; padding: 24px; color: var(--text-secondary); font-size: 0.85rem;">
+    SignGlove Assistive Platform &copy; 2026. Empowering Communication Through Edge AI.
+</footer>
+
+</body>
+</html>

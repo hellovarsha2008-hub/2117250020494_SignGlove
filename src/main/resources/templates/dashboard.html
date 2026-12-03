@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: htmlhead('Dashboard')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'dashboard', 'Operations Dashboard')}">
+    <th:block th:fragment="content">
+        <!-- Welcome Banner -->
+        <div class="card" style="background: linear-gradient(135deg, var(--primary-light), #ffffff); border-color: #bfdbfe;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">
+                        Welcome back, <span th:text="${user.fullName}">Alex</span>! 👋
+                    </h2>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                        SignGlove Edge AI translation engine is primed. Virtual simulator is active and ready for input.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <a th:href="@{/translate}" class="btn btn-primary">Start Live Translation</a>
+                    <a th:href="@{/simulator}" class="btn btn-secondary">Open Simulator</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <div class="grid-4">
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Total Translations</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--primary); margin: 6px 0;" th:text="${totalTranslations}">0</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">All-time words & sentences</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Today's Activity</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--success); margin: 6px 0;" th:text="${todayTranslations}">0</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Translated today</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Glove Connection</div>
+                <div style="font-size: 1.3rem; font-weight: 700; color: var(--warning); margin: 12px 0;">
+                    <span th:class="${deviceStatus.source == 'HARDWARE'} ? 'badge badge-hardware' : 'badge badge-simulated'"
+                          th:text="${deviceStatus.source + ' (' + deviceStatus.status + ')'}">
+                        SIMULATED (READY)
+                    </span>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);" th:text="'Device: ' + ${deviceStatus.deviceId}">Device ID</div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Vocabulary Size</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: var(--secondary); margin: 6px 0;" th:text="${activeGestures}">8</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Active registered gestures</div>
+            </div>
+        </div>
+
+        <!-- Quick Links & Recent History -->
+        <div class="grid-2">
+            <!-- Recent Translations -->
+            <div class="card">
+                <div class="card-title">
+                    <span>Recent Translations</span>
+                    <a th:href="@{/history}" style="font-size: 0.85rem;">View All &rarr;</a>
+                </div>
+                <div th:if="${#lists.isEmpty(recentTranslations)}" style="color: var(--text-muted); padding: 20px 0; text-align: center;">
+                    No translations logged yet. Launch the Live Translation page to translate your first gesture!
+                </div>
+                <table class="table" th:if="${!#lists.isEmpty(recentTranslations)}">
+                    <thead>
+                        <tr>
+                            <th>Text</th>
+                            <th>Confidence</th>
+                            <th>Source</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item : ${recentTranslations}">
+                            <td style="font-weight: 600;" th:text="${item.wordOrSentence}">Hello</td>
+                            <td>
+                                <span class="badge badge-ready" th:text="${#numbers.formatPercent(item.confidence, 1, 0)}">92%</span>
+                            </td>
+                            <td>
+                                <span th:class="${item.inputSource == 'HARDWARE'} ? 'badge badge-hardware' : 'badge badge-simulated'"
+                                      th:text="${item.inputSource}">SIMULATED</span>
+                            </td>
+                            <td style="color: var(--text-muted);" th:text="${#temporals.format(item.createdAt, 'HH:mm:ss')}">12:30:45</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- System Feature Navigation -->
+            <div class="card">
+                <div class="card-title">Quick Access & Features</div>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <a th:href="@{/simulator}" style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--bg-main); border-radius: var(--radius-sm); text-decoration: none;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 1.5rem;">🎛️</span>
+                            <div>
+                                <div style="font-weight: 600; color: var(--text-primary);">Virtual Glove Simulator</div>
+                                <div style="font-size: 0.82rem; color: var(--text-secondary);">Test flex sensor sliders and MPU6050 accelerometer</div>
+                            </div>
+                        </div>
+                        <span style="color: var(--primary);">&rarr;</span>
+                    </a>
+
+                    <a th:href="@{/emergency}" style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--danger-light); border-radius: var(--radius-sm); text-decoration: none;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 1.5rem;">🚨</span>
+                            <div>
+                                <div style="font-weight: 600; color: #b91c1c;">Emergency Quick Assistance</div>
+                                <div style="font-size: 0.82rem; color: #991b1b;">High-contrast one-tap emergency broadcast</div>
+                            </div>
+                        </div>
+                        <span style="color: #b91c1c;">&rarr;</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</div>
+
+</body>
+</html>

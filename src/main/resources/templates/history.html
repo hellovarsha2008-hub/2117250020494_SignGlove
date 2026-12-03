@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: htmlhead('Translation History')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'history', 'Translation History Log')}">
+    <th:block th:fragment="content">
+        <!-- Search and Filter Bar -->
+        <div class="card" style="padding: 16px 24px;">
+            <form th:action="@{/history}" method="get" style="display: flex; gap: 12px; align-items: center;">
+                <input type="text" name="query" th:value="${query}" class="form-control" placeholder="Search past words or sentences..." style="max-width: 400px;">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a th:href="@{/history}" class="btn btn-secondary" th:if="${query != ''}">Reset</a>
+                <div style="margin-left: auto; font-size: 0.9rem; color: var(--text-secondary);">
+                    Total Logged Records: <strong th:text="${totalCount}">0</strong>
+                </div>
+            </form>
+        </div>
+
+        <!-- History Table -->
+        <div class="card">
+            <div th:if="${#lists.isEmpty(historyList)}" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">📂</div>
+                <div style="font-size: 1.1rem; font-weight: 600;">No translation records found</div>
+                <p style="font-size: 0.9rem;">Perform gestures on the Live Translation page to build up your history.</p>
+            </div>
+
+            <table class="table" th:if="${!#lists.isEmpty(historyList)}">
+                <thead>
+                    <tr>
+                        <th>Translated Text</th>
+                        <th>Type</th>
+                        <th>Confidence</th>
+                        <th>Input Source</th>
+                        <th>Recognition Mode</th>
+                        <th>Timestamp</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="item : ${historyList}">
+                        <td style="font-weight: 600; font-size: 1rem; color: var(--text-primary);" th:text="${item.wordOrSentence}">Hello world</td>
+                        <td>
+                            <span class="badge badge-ready" th:text="${item.entryType}">WORD</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-hardware" th:text="${#numbers.formatPercent(item.confidence, 1, 1)}">94.2%</span>
+                        </td>
+                        <td>
+                            <span th:class="${item.inputSource == 'HARDWARE'} ? 'badge badge-hardware' : 'badge badge-simulated'"
+                                  th:text="${item.inputSource}">SIMULATED</span>
+                        </td>
+                        <td style="color: var(--text-secondary); font-size: 0.85rem;" th:text="${item.recognitionMode}">SOFTWARE</td>
+                        <td style="color: var(--text-muted); font-size: 0.85rem;" th:text="${#temporals.format(item.createdAt, 'yyyy-MM-dd HH:mm:ss')}">2026-11-26 23:00</td>
+                        <td>
+                            <a th:href="@{/history/delete/{id}(id=${item.id})}"
+                               onclick="return confirm('Are you sure you want to delete this record?');"
+                               class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem; color: var(--danger);">
+                                Delete
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+</div>
+
+</body>
+</html>

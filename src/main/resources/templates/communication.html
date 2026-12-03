@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: htmlhead('Two-Way Communication')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'communication', 'Two-Way Assistive Communication')}">
+    <th:block th:fragment="content">
+        <div class="grid-2">
+            <!-- Left: Text-to-Speech Engine (Signing person speaking out) -->
+            <div class="card">
+                <div class="card-title">
+                    <span>🔊 Outbound Text-to-Speech (TTS)</span>
+                    <button class="btn btn-secondary" onclick="window.speechController.stopSpeaking()">Stop Audio</button>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">
+                    Translates constructed sign language sentences into synthesized vocal speech.
+                </p>
+
+                <div class="form-group">
+                    <label class="form-label">Message to Speak</label>
+                    <textarea id="tts-input-text" class="form-control" rows="3" placeholder="Type or translate a sentence to speak aloud...">Hello, my name is Alex. How are you doing today?</textarea>
+                </div>
+
+                <div class="grid-2" style="gap: 12px; margin-bottom: 16px;">
+                    <div>
+                        <label class="form-label" style="font-size: 0.8rem;">Select Voice</label>
+                        <select id="tts-voice-select" class="form-control"></select>
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.8rem;">Speech Rate</label>
+                        <input type="range" id="tts-rate" min="0.5" max="2.0" step="0.1" value="1.0" class="form-control" style="padding: 0;">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" style="width: 100%;" onclick="speakManualText()">
+                    <span>🔊</span> Speak Out Loud
+                </button>
+            </div>
+
+            <!-- Right: Speech-to-Text Transcription (Hearing person replying) -->
+            <div class="card">
+                <div class="card-title">
+                    <span>🎙️ Inbound Speech-to-Text (STT)</span>
+                    <span id="stt-mic-badge" class="badge badge-disconnected">MIC IDLE</span>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">
+                    When your conversation partner speaks, their spoken words are captured by the microphone and transcribed below in real-time.
+                </p>
+
+                <div id="stt-unsupported-warning" style="display: none; background: var(--danger-light); color: #b91c1c; padding: 10px; border-radius: var(--radius-sm); margin-bottom: 12px; font-size: 0.85rem;">
+                    Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.
+                </div>
+
+                <button id="btn-toggle-mic" class="btn btn-primary" style="width: 100%; margin-bottom: 16px;" onclick="window.speechController.toggleListening()">
+                    🎙️ Start Microphone (Capture Reply)
+                </button>
+
+                <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Live Caption</div>
+                <div id="stt-live-caption" style="background: var(--bg-main); border: 1px dashed var(--border-color); border-radius: var(--radius-sm); padding: 12px; font-style: italic; color: var(--text-muted); min-height: 48px; margin-bottom: 16px;">
+                    Click Start Microphone to capture vocal replies...
+                </div>
+
+                <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Conversation Transcript</div>
+                <div id="conversation-log" style="background: var(--bg-main); border-radius: var(--radius-sm); border: 1px solid var(--border-color); padding: 12px; max-height: 220px; overflow-y: auto;">
+                    <!-- Spoken replies append here -->
+                </div>
+            </div>
+        </div>
+
+        <script th:src="@{/js/speech.js}"></script>
+        <script>
+        function speakManualText() {
+            const text = document.getElementById('tts-input-text')?.value;
+            if (window.speechController && text) {
+                window.speechController.speak(text);
+            }
+        }
+        </script>
+    </th:block>
+</div>
+
+</body>
+</html>

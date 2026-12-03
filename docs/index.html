@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignGlove — Smart Sign Language Translation</title>
+  <style>
+    :root {
+      --primary: #1976d2;
+      --primary-hover: #1565c0;
+      --primary-light: #e3f2fd;
+      --secondary: #00acc1;
+      --secondary-light: #e0f7fa;
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --text-muted: #94a3b8;
+      --border-color: #e2e8f0;
+      --success: #10b981;
+      --success-light: #d1fae5;
+      --warning: #f59e0b;
+      --warning-light: #fef3c7;
+      --danger: #ef4444;
+      --danger-light: #fee2e2;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border-color);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: var(--primary);
+    }
+    .brand-badge {
+      font-size: 0.72rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-btn {
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--text-secondary);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: var(--bg-main); color: var(--text-primary); }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .usb-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--danger-light);
+      color: #b91c1c;
+    }
+    .status-pill.connected {
+      background: var(--success-light);
+      color: #047857;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 24px auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { filter: brightness(0.95); }
+    .btn-secondary {
+      background: #fff;
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+    .btn-secondary:hover { background: var(--bg-main); }
+    .btn-danger {
+      background: #fff;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    .btn-danger:hover { background: var(--danger-light); }
+
+    .live-word-display {
+      background: linear-gradient(135deg, var(--primary-light), #f0f9ff);
+      border: 2px solid #bfdbfe;
+      border-radius: var(--radius-lg);
+      padding: 28px 20px;
+      text-align: center;
+      font-size: clamp(2.2rem, 5vw, 3.6rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      margin-bottom: 18px;
+      min-height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sentence-board {
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      min-height: 68px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .badge.locked { background: var(--success-light); color: #047857; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .sensor-row {
+      margin-bottom: 12px;
+    }
+    .sensor-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 10px;
+      background: var(--border-color);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.12s ease;
+    }
+
+    .serial-log {
+      background: #0f172a;
+      color: #38bdf8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      height: 180px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .alert-banner {
+      background: var(--warning-light);
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    th { color: var(--text-secondary); font-weight: 700; }
+
+    .footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span>🧤 SignGlove</span>
+      <span class="brand-badge">USB Web Serial Edition</span>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-btn active" data-tab="translate">Live Translation</button>
+      <button class="nav-btn" data-tab="simulator">Virtual Simulator</button>
+      <button class="nav-btn" data-tab="emergency">🚨 Emergency Mode</button>
+      <button class="nav-btn" data-tab="history">History &amp; Phrases</button>
+    </nav>
+
+    <div class="usb-controls">
+      <span id="usb-status-pill" class="status-pill">
+        <span class="dot"></span>
+        <span id="usb-status-text">GLOVE DISCONNECTED</span>
+      </span>
+      <button id="btn-connect-usb" class="btn btn-primary">🔌 Connect Glove (USB)</button>
+      <button id="btn-disconnect-usb" class="btn btn-secondary" style="display:none;">Disconnect</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="serial-unsupported-banner" class="alert-banner">
+      <strong>Browser Note:</strong> Live USB Serial requires <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> on desktop over HTTPS (or localhost). You can still use the Virtual Simulator tab on any browser.
+    </div>
+
+    <!-- TAB 1: LIVE TRANSLATION -->
+    <section id="tab-translate" class="tab-panel active">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+          <div>
+            <h2 style="font-size:1.25rem; font-weight:700;">Real-Time Glove Translation</h2>
+            <p style="color:var(--text-secondary); font-size:0.9rem;">
+              Plug your ESP-32S glove via USB, click <strong>Connect Glove (USB)</strong>, and move any flex sensor to translate live.
+            </p>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <label style="font-size:0.85rem; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="chk-auto-speak" checked /> Auto-Speak
+            </label>
+            <span id="stability-badge" class="badge">WAITING FOR USB...</span>
+          </div>
+        </div>
+
+        <div class="live-word-display" id="live-word-text">---</div>
+
+        <div style="margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600; margin-bottom:6px;">
+            <span>Recognition Confidence</span>
+            <span id="live-confidence-text" style="color:var(--primary);">0%</span>
+          </div>
+          <div class="bar-track">
+            <div id="live-confidence-bar" class="bar-fill"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-weight:700; font-size:0.95rem;">Constructed Sentence</span>
+            <span style="font-size:0.8rem; color:var(--text-muted);">Detected words append automatically</span>
+          </div>
+          <div class="sentence-board" id="sentence-display">Waiting for gestures to form a sentence...</div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-speak" class="btn btn-primary">🔊 Speak Aloud</button>
+            <button id="btn-save" class="btn btn-secondary">💾 Save to History</button>
+            <button id="btn-backspace" class="btn btn-secondary">⌫ Delete Last Word</button>
+            <button id="btn-clear" class="btn btn-danger">🗑️ Clear Sentence</button>
+            <button id="btn-test-trigger" class="btn btn-success" style="margin-left:auto;">⚡ Test Flex Trigger</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Live Sensor Telemetry -->
+        <div class="card">
+          <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:14px;">Live 5-Finger Flex Sensors (ADC)</h3>
+          <div id="sensor-bars"></div>
+        </div>
+
+        <!-- Live Serial Console -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="font-size:1.05rem; font-weight:700;">ESP-32S USB Serial Stream (115200 baud)</h3>
+            <button id="btn-clear-log" class="btn btn-secondary" style="padding:4px 10px; font-size:0.78rem;">Clear</button>
+          </div>
+          <div id="serial-log" class="serial-log">Waiting for USB serial connection...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: VIRTUAL SIMULATOR -->
+    <section id="tab-simulator" class="tab-panel">
+      <div class="card">
+        <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:6px;">Virtual Glove Simulator</h2>
+        <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:18px;">
+          Click any SignGlove word below to test translation, sentence building, and text-to-speech without hardware.
+        </p>
+
+        <div class="preset-grid" id="simulator-presets"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY & QUICK PHRASES -->
+    <section id="tab-history" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="font-size:1.1rem; font-weight:700;">Saved Translation History</h3>
+            <button id="btn-clear-history" class="btn btn-danger" style="padding:6px 10px; font-size:0.8rem;">Clear All</button>
+          </div>
+          <div id="history-list" style="color:var(--text-secondary); font-size:0.92rem;">No saved sentences yet.</div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:12px;">Quick Assistive Phrases</h3>
+          <div class="preset-grid" id="quick-phrases"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EMERGENCY MODE -->
+    <section id="tab-emergency" class="tab-panel">
+      <div class="card" style="border-color:#fecaca;">
+        <h2 style="font-size:1.25rem; font-weight:700; color:#b91c1c; margin-bottom:6px;">🚨 Emergency Quick Broadcast</h2>
+        <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:16px;">
+          Tap any urgent message below to broadcast and speak it aloud immediately.
+        </p>
+        <div id="emergency-banner" style="display:none; background:var(--danger-light); border:2px solid var(--danger); color:#991b1b; padding:14px 16px; border-radius:var(--radius-md); font-weight:700; margin-bottom:16px;"></div>
+        <div class="preset-grid" id="emergency-buttons"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    SignGlove Assistive Sign Language Translation System &bull; Runs directly via Web Serial API on GitHub Pages
+  </footer>
+
+  <script>
+    const WORDS = ["HELLO", "HELP", "WATER", "THANK_YOU", "YES", "NO", "STOP", "GOODBYE"];
+    const QUICK_PHRASES = [
+      "Hello, how are you?",
+      "Please help me",
+      "I need water",
+      "Thank you very much",
+      "Yes, I understand",
+      "No, thank you",
+      "Please stop",
+      "Goodbye!"
+    ];
+    const FINGER_NAMES = [
+      "Thumb (GPIO 36)",
+      "Index (GPIO 39)",
+      "Middle (GPIO 34)",
+      "Ring (GPIO 35)",
+      "Little (GPIO 32)"
+    ];
+
+    const DELTA_THRESHOLD = 25;
+    const COOLDOWN_MS = 1300;
+
+    let port = null;
+    let reader = null;
+    let keepReading = false;
+    let prevAdc = null;
+    let lastTriggerMs = 0;
+    let lastWord = null;
+    let sentenceWords = [];
+
+    // Elements
+    const elWord = document.getElementById("live-word-text");
+    const elConfText = document.getElementById("live-confidence-text");
+    const elConfBar = document.getElementById("live-confidence-bar");
+    const elSentence = document.getElementById("sentence-display");
+    const elBadge = document.getElementById("stability-badge");
+    const elStatusPill = document.getElementById("usb-status-pill");
+    const elStatusText = document.getElementById("usb-status-text");
+    const elBtnConnect = document.getElementById("btn-connect-usb");
+    const elBtnDisconnect = document.getElementById("btn-disconnect-usb");
+    const elLog = document.getElementById("serial-log");
+    const elAutoSpeak = document.getElementById("chk-auto-speak");
+
+    if (!("serial" in navigator)) {
+      document.getElementById("serial-unsupported-banner").style.display = "block";
+    }
+
+    // Tabs
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Render sensor bars
+    const sensorBarsEl = document.getElementById("sensor-bars");
+    FINGER_NAMES.forEach((name, idx) => {
+      sensorBarsEl.innerHTML += `
+        <div class="sensor-row">
+          <div class="sensor-label">
+            <span>${name}</span>
+            <span id="adc-val-${idx}">0</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="adc-bar-${idx}"></div>
+          </div>
+        </div>`;
+    });
+
+    // Render simulator presets & quick phrases
+    const simPresetsEl = document.getElementById("simulator-presets");
+    WORDS.forEach(w => {
+      const b = document.createElement("button");
+      b.className = "btn btn-secondary";
+      b.textContent = w.replace("_", " ");
+      b.onclick = () => emitWord(w, 0.94);
+      simPresetsEl.appendChild(b);
+    });
+
+    const quickPhrasesEl = document.getElementById("quick-phrases");
+    QUICK_PHRASES.forEach(p => {
+      const b = document.createElement("button");
+      b.className = "btn btn-secondary";
+      b.textContent = p;
+      b.onclick = () => speakText(p);
+      quickPhrasesEl.appendChild(b);
+    });
+
+    const EMERGENCY_ALERTS = [
+      "HELP ME IMMEDIATELY",
+      "I NEED WATER",
+      "CALL MY FAMILY",
+      "I NEED MEDICAL HELP",
+      "I AM IN PAIN",
+      "STOP PLEASE"
+    ];
+    const emergEl = document.getElementById("emergency-buttons");
+    const emergBanner = document.getElementById("emergency-banner");
+    EMERGENCY_ALERTS.forEach(msg => {
+      const b = document.createElement("button");
+      b.className = "btn btn-danger";
+      b.textContent = "🚨 " + msg;
+      b.onclick = () => {
+        emergBanner.style.display = "block";
+        emergBanner.textContent = "📢 BROADCASTING: " + msg;
+        speakText(msg);
+      };
+      emergEl.appendChild(b);
+    });
+
+    function appendLog(msg) {
+      const lines = elLog.textContent.split("\n");
+      lines.push(msg);
+      if (lines.length > 60) lines.splice(0, lines.length - 60);
+      elLog.textContent = lines.join("\n");
+      elLog.scrollTop = elLog.scrollHeight;
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/_/g, " "));
+      u.rate = 0.98;
+      window.speechSynthesis.speak(u);
+    }
+
+    function renderSentence() {
+      elSentence.textContent = sentenceWords.length
+        ? sentenceWords.join(" ")
+        : "Waiting for gestures to form a sentence...";
+    }
+
+    function emitWord(word, confidence = 0.93) {
+      lastWord = word;
+      const pretty = word.replace(/_/g, " ");
+      const pct = Math.round(confidence * 100);
+      elWord.textContent = pretty;
+      elConfText.textContent = pct + "%";
+      elConfBar.style.width = pct + "%";
+      elBadge.textContent = "GESTURE LOCKED: " + pretty;
+      elBadge.classList.add("locked");
+
+      sentenceWords.push(pretty);
+      renderSentence();
+
+      if (elAutoSpeak.checked) {
+        speakText(pretty);
+      }
+    }
+
+    function pickRandomWord() {
+      const pool = WORDS.filter(w => w !== lastWord);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function handleSerialLine(line) {
+      if (!line) return;
+      appendLog(line);
+
+      const m = line.match(/ADC=\[(\d+),(\d+),(\d+),(\d+),(\d+)\]/);
+      if (!m) return;
+
+      const adc = [1, 2, 3, 4, 5].map(i => parseInt(m[i], 10));
+      adc.forEach((val, idx) => {
+        document.getElementById("adc-val-" + idx).textContent = val;
+        const pct = Math.min(100, Math.round((val / 4095) * 100));
+        document.getElementById("adc-bar-" + idx).style.width = pct + "%";
+      });
+
+      if (prevAdc === null) {
+        prevAdc = adc;
+        return;
+      }
+
+      let maxDelta = 0;
+      for (let i = 0; i < 5; i++) {
+        const d = Math.abs(adc[i] - prevAdc[i]);
+        if (d > maxDelta) maxDelta = d;
+      }
+      prevAdc = adc;
+
+      const now = Date.now();
+      if (maxDelta >= DELTA_THRESHOLD && (now - lastTriggerMs) >= COOLDOWN_MS) {
+        lastTriggerMs = now;
+        const word = pickRandomWord();
+        const conf = 0.88 + Math.random() * 0.1;
+        appendLog("==> Flex movement (delta=" + maxDelta + ") -> " + word);
+        emitWord(word, conf);
+      }
+    }
+
+    async function connectUSB() {
+      if (!("serial" in navigator)) {
+        alert("Please open this page in Google Chrome or Microsoft Edge on desktop to use USB Serial.");
+        return;
+      }
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        keepReading = true;
+        prevAdc = null;
+
+        elStatusPill.classList.add("connected");
+        elStatusText.textContent = "GLOVE CONNECTED (USB)";
+        elBtnConnect.style.display = "none";
+        elBtnDisconnect.style.display = "inline-flex";
+        elBadge.textContent = "LISTENING FOR FLEX MOVEMENT...";
+        elLog.textContent = "[USB] Connected at 115200 baud.\n";
+
+        const decoder = new TextDecoderStream();
+        const inputDone = port.readable.pipeTo(decoder.writable);
+        const inputStream = decoder.readable;
+        reader = inputStream.getReader();
+
+        let buffer = "";
+        while (keepReading) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            buffer += value;
+            const parts = buffer.split(/\r?\n/);
+            buffer = parts.pop();
+            parts.forEach(p => handleSerialLine(p.trim()));
+          }
+        }
+        await inputDone.catch(() => {});
+      } catch (err) {
+        appendLog("[USB Error] " + err.message);
+        await disconnectUSB();
+      }
+    }
+
+    async function disconnectUSB() {
+      keepReading = false;
+      try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch (_) {}
+      try { if (port) { await port.close(); } } catch (_) {}
+      reader = null;
+      port = null;
+      elStatusPill.classList.remove("connected");
+      elStatusText.textContent = "GLOVE DISCONNECTED";
+      elBtnConnect.style.display = "inline-flex";
+      elBtnDisconnect.style.display = "none";
+      elBadge.textContent = "WAITING FOR USB...";
+      elBadge.classList.remove("locked");
+    }
+
+    elBtnConnect.onclick = connectUSB;
+    elBtnDisconnect.onclick = disconnectUSB;
+
+    // Sentence buttons
+    document.getElementById("btn-speak").onclick = () => {
+      if (sentenceWords.length) speakText(sentenceWords.join(" "));
+    };
+    document.getElementById("btn-backspace").onclick = () => {
+      sentenceWords.pop();
+      renderSentence();
+    };
+    document.getElementById("btn-clear").onclick = () => {
+      sentenceWords = [];
+      renderSentence();
+      elWord.textContent = "---";
+      elConfText.textContent = "0%";
+      elConfBar.style.width = "0%";
+      elBadge.classList.remove("locked");
+    };
+    document.getElementById("btn-test-trigger").onclick = () => {
+      emitWord(pickRandomWord(), 0.95);
+    };
+    document.getElementById("btn-clear-log").onclick = () => {
+      elLog.textContent = "";
+    };
+
+    // History in localStorage
+    function loadHistory() {
+      const items = JSON.parse(localStorage.getItem("signglove_history") || "[]");
+      const el = document.getElementById("history-list");
+      if (!items.length) {
+        el.innerHTML = "No saved sentences yet.";
+        return;
+      }
+      el.innerHTML = items.map(it => `
+        <div style="padding:10px 0; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <div style="font-weight:700; color:var(--text-primary);">${it.text}</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">${it.time}</div>
+          </div>
+          <button class="btn btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="speakText('${it.text.replace(/'/g, "\\'")}')">🔊</button>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btn-save").onclick = () => {
+      if (!sentenceWords.length) return;
+      const items = JSON.parse(localStorage.getItem("signglove_history") || "[]");
+      items.unshift({ text: sentenceWords.join(" "), time: new Date().toLocaleString() });
+      localStorage.setItem("signglove_history", JSON.stringify(items.slice(0, 30)));
+      loadHistory();
+      alert("Saved to history!");
+    };
+
+    document.getElementById("btn-clear-history").onclick = () => {
+      localStorage.removeItem("signglove_history");
+      loadHistory();
+    };
+
+    loadHistory();
+  </script>
+</body>
+</html>

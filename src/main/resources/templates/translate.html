@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: htmlhead('Live Translation')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: appShell(~{::content}, 'translate', 'Live Gesture Translation')}">
+    <th:block th:fragment="content">
+        <!-- Live Translation Main Hero Card -->
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <div>
+                    <h2 style="font-size: 1.25rem; font-weight: 700;">Real-Time Recognition Stream</h2>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                        Frames received via WebSocket are filtered through the stability gate before committing to your sentence.
+                    </p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <span id="stability-badge" class="badge badge-ready">LISTENING FOR GESTURES...</span>
+                </div>
+            </div>
+
+            <!-- Instantaneous Gesture Word Output -->
+            <div class="live-word-display" id="live-word-text">
+                ---
+            </div>
+
+            <!-- Confidence Bar -->
+            <div style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">
+                    <span>Recognition Confidence</span>
+                    <span id="live-confidence-text" style="color: var(--primary);">0%</span>
+                </div>
+                <div style="background-color: var(--border-color); height: 10px; border-radius: 9999px; overflow: hidden;">
+                    <div id="live-confidence-bar" style="background-color: var(--primary); width: 0%; height: 100%; transition: width 0.15s ease;"></div>
+                </div>
+            </div>
+
+            <!-- Sentence Construction Board -->
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <label class="form-label" style="margin-bottom: 0;">Constructed Sentence</label>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Consecutive gestures combine automatically</span>
+                </div>
+                <div class="sentence-board" id="sentence-display" th:text="${currentSentence != '' ? currentSentence : 'Waiting for gestures to form a sentence...'}">
+                    Waiting for gestures to form a sentence...
+                </div>
+
+                <!-- Sentence Controls -->
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <button id="btn-speak" class="btn btn-primary">
+                        <span>🔊</span> Speak Aloud
+                    </button>
+                    <button id="btn-save" class="btn btn-secondary">
+                        <span>💾</span> Save to History
+                    </button>
+                    <button id="btn-backspace" class="btn btn-secondary">
+                        <span>⌫</span> Delete Last Word
+                    </button>
+                    <button id="btn-clear" class="btn btn-secondary" style="color: var(--danger);">
+                        <span>🗑️</span> Clear Sentence
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulator Helper Card -->
+        <div class="card" style="background-color: var(--primary-light); border-color: #bfdbfe;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <h4 style="color: var(--primary); font-weight: 700; margin-bottom: 4px;">Testing with Virtual Simulator?</h4>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                        Open the <strong>Virtual Glove Simulator</strong> in another tab or side-by-side to manipulate flex sliders and stream realistic gesture frames.
+                    </p>
+                </div>
+                <a th:href="@{/simulator}" target="_blank" class="btn btn-primary">Open Virtual Simulator &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Scripts placed INSIDE content fragment -->
+        <script th:src="@{/js/speech.js}"></script>
+        <script th:src="@{/js/translation.js}"></script>
+    </th:block>
+</div>
+
+</body>
+</html>
