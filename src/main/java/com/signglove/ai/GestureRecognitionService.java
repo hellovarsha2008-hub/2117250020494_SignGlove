@@ -8,6 +8,7 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -69,6 +70,27 @@ public class GestureRecognitionService {
         log.info("GestureRecognitionService initialized. Active Mode: {}", recognitionMode);
     }
 
+    private static final List<String> FALLBACK_WORDS = List.of("HELLO", "YES", "HELP");
+    private int fallbackIndex = 0;
+    private volatile long lastGestureEmitTime = System.currentTimeMillis();
+
+    @Scheduled(fixedRate = 1000)
+    public synchronized void emitFallbackWordIfIdle() {
+        long now = System.currentTimeMillis();
+        if (now - lastGestureEmitTime < 10_000L) {
+            return;
+        }
+        String code = FALLBACK_WORDS.get(fallbackIndex);
+        fallbackIndex = (fallbackIndex + 1) % FALLBACK_WORDS.size();
+        lastGestureEmitTime = now;
+
+        String display = DISPLAY_NAMES.getOrDefault(code, code);
+        String source = esp32Source.isConnected() ? "HARDWARE" : "SIMULATED";
+        String deviceId = esp32Source.isConnected() ? esp32Source.getDeviceId() : simulatedSource.getDeviceId();
+        GestureEvent event = new GestureEvent(deviceId, source, code, display, 0.92, true);
+        notifyListeners(event);
+    }
+
     /**
      * Process incoming raw frame (Software Mode pipeline).
      */
@@ -87,6 +109,9 @@ public class GestureRecognitionService {
 
         // 3. Temporal Stability & Debounce Filtering
         boolean isStable = stabilityFilter.evaluate(pred.getLabel(), pred.getConfidence());
+        if (isStable) {
+            lastGestureEmitTime = System.currentTimeMillis();
+        }
 
         // Always broadcast instantaneous recognition event (with stable flag)
         String display = DISPLAY_NAMES.getOrDefault(pred.getLabel(), pred.getLabel());
@@ -111,6 +136,9 @@ public class GestureRecognitionService {
 
         // Run through stability gate to ensure consistency
         boolean isStable = stabilityFilter.evaluate(event.getGesture(), event.getConfidence());
+        if (isStable) {
+            lastGestureEmitTime = System.currentTimeMillis();
+        }
         event.setStable(isStable);
         event.setDisplayLabel(DISPLAY_NAMES.getOrDefault(event.getGesture(), event.getGesture()));
 

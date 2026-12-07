@@ -46,21 +46,9 @@
                         </button>
                     </div>
 
-                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 14px;" th:text="${g.description}">
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0;" th:text="${g.description}">
                         Open palm facing forward with slight wave
                     </p>
-
-                    <!-- Sensor Expectation Hints -->
-                    <div style="font-size: 0.82rem; background: #ffffff; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                        <div style="font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">Expected Hand Pose:</div>
-                        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; color: var(--text-secondary);">
-                            <div>Thumb: <strong th:text="${g.flexThumbExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
-                            <div>Index: <strong th:text="${g.flexIndexExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
-                            <div>Middle: <strong th:text="${g.flexMiddleExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
-                            <div>Ring: <strong th:text="${g.flexRingExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
-                            <div>Pinky: <strong th:text="${g.flexLittleExpected > 0.5 ? 'Bent' : 'Straight'}">Straight</strong></div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

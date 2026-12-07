@@ -26,29 +26,22 @@ struct PredictionResult {
  * [10]   = Roll angle (degrees)
  */
 inline PredictionResult classifyGesture(const float f[11]) {
-    float thumb  = f[0];
     float index  = f[1];
-    float middle = f[2];
     float ring   = f[3];
     float little = f[4];
-    float ax     = f[5];
-    float az     = f[7];
 
-    // 1. HELP (Thumbs Up)
-    if (thumb < 0.45f && index > 0.55f && middle > 0.55f && ring > 0.55f) {
-        return {"HELP", 0.95f};
+    // 1. YES: Bend Index finger (or closed fist)
+    if (index > 0.55f) {
+        return {"YES", 0.95f};
     }
 
-    // 2. YES (Closed Fist)
-    if (index > 0.55f && middle > 0.55f && ring > 0.55f) {
-        return {"YES", 0.94f};
+    // 2. HELP: Bend Little or Ring finger (Index straight)
+    if (little > 0.55f || ring > 0.55f) {
+        return {"HELP", 0.94f};
     }
 
-    // 3. OPEN HAND: HELP (MPU tilt) or HELLO (Upright)
-    if (thumb < 0.45f && index < 0.45f && middle < 0.45f && ring < 0.45f && little < 0.45f) {
-        if (fabs(ax) > 0.35f || az > 0.65f) {
-            return {"HELP", 0.92f};
-        }
+    // 3. HELLO: Open hand (all straight)
+    if (index < 0.45f && ring < 0.45f && little < 0.45f) {
         return {"HELLO", 0.95f};
     }
 

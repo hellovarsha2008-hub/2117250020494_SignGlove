@@ -23,8 +23,8 @@
 #include <ArduinoJson.h>
 #include <math.h>
 
-// Set to true for 1-flex-sensor demo on SVP (GPIO 36); false when all 5 flex sensors are wired
-#define SINGLE_FLEX_DEMO true
+// Set to false to read all wired flex sensors (Index, Ring, Little, etc.)
+#define SINGLE_FLEX_DEMO false
 
 struct PredictionResult {
     const char* label;
@@ -32,25 +32,20 @@ struct PredictionResult {
 };
 
 inline PredictionResult classifyGesture(const float f[11]) {
-    float thumb  = f[0];
     float index  = f[1];
-    float middle = f[2];
     float ring   = f[3];
     float little = f[4];
-    float ax     = f[5];
-    float az     = f[7];
 
-    // 1. HELP (Thumbs Up)
-    if (thumb < 0.45f && index > 0.55f && middle > 0.55f && ring > 0.55f) {
-        return {"HELP", 0.95f};
+    // 1. YES: Bend Index finger (or closed fist)
+    if (index > 0.55f) {
+        return {"YES", 0.95f};
     }
-    // 2. YES (Closed Fist)
-    if (index > 0.55f && middle > 0.55f && ring > 0.55f) {
-        return {"YES", 0.94f};
+    // 2. HELP: Bend Little or Ring finger (Index straight)
+    if (little > 0.55f || ring > 0.55f) {
+        return {"HELP", 0.94f};
     }
-    // 3. OPEN HAND: HELP (MPU tilt) or HELLO (Upright)
-    if (thumb < 0.45f && index < 0.45f && middle < 0.45f && ring < 0.45f && little < 0.45f) {
-        if (fabs(ax) > 0.35f || az > 0.65f) return {"HELP", 0.92f};
+    // 3. HELLO: Open hand (all straight)
+    if (index < 0.45f && ring < 0.45f && little < 0.45f) {
         return {"HELLO", 0.95f};
     }
     return {"UNKNOWN", 0.40f};
@@ -73,9 +68,19 @@ const int PIN_FLEX_MIDDLE = 34;
 const int PIN_FLEX_RING   = 35;
 const int PIN_FLEX_LITTLE = 32;
 
-// Calibrated per finger: straightVal -> bentVal (supports both rising and falling dividers)
-int flexMin[5] = {640, 670, 860, 820, 1850}; // straight
-int flexMax[5] = {480, 420, 920, 875, 3800}; // bent
+// Auto-calibrated straight-hand baseline (sampled on boot)
+int baseFlex[5] = {0, 0, 0, 0, 0};
+const float BEND_DELTA = 80.0f; // ADC change from straight -> full bend (1.0)
+
+float normalizeFromBaseline(int raw, int baseVal) {
+  // Ignore disconnected/loose/shorted wires both at boot and mid-run
+  if (baseVal < 20 || baseVal > 4050) return 0.0f;
+  if (raw < 20 || raw > 4050) return 0.0f;
+  float norm = fabs((float)raw - (float)baseVal) / BEND_DELTA;
+  if (norm < 0.0f) norm = 0.0f;
+  if (norm > 1.0f) norm = 1.0f;
+  return norm;
+}
 
 String currentMode = "SOFTWARE";
 
@@ -280,6 +285,20 @@ void setup() {
   pinMode(PIN_FLEX_LITTLE, INPUT);
   analogReadResolution(12);
 
+  // Auto-calibrate straight-hand baseline (20 samples)
+  long sums[5] = {0, 0, 0, 0, 0};
+  for (int s = 0; s < 20; s++) {
+    sums[0] += analogRead(PIN_FLEX_THUMB);
+    sums[1] += analogRead(PIN_FLEX_INDEX);
+    sums[2] += analogRead(PIN_FLEX_MIDDLE);
+    sums[3] += analogRead(PIN_FLEX_RING);
+    sums[4] += analogRead(PIN_FLEX_LITTLE);
+    delay(20);
+  }
+  for (int i = 0; i < 5; i++) baseFlex[i] = (int)(sums[i] / 20);
+  Serial.printf("Auto-calibrated straight baseline: [%d,%d,%d,%d,%d]\n",
+                baseFlex[0], baseFlex[1], baseFlex[2], baseFlex[3], baseFlex[4]);
+
   initMPU6050();
 
   Serial.print("Connecting to Wi-Fi: ");
@@ -339,19 +358,18 @@ void loop() {
     float flex[5];
 
 #if SINGLE_FLEX_DEMO
-    // Active single flex sensor is on P34 (GPIO 34 -> raw2)
-    smoothedFlex[0] = EMA_ALPHA * normalizeFlex(raw2, flexMin[2], flexMax[2]) + (1.0f - EMA_ALPHA) * smoothedFlex[0];
+    smoothedFlex[0] = EMA_ALPHA * normalizeFromBaseline(raw1, baseFlex[1]) + (1.0f - EMA_ALPHA) * smoothedFlex[0];
     flex[0] = smoothedFlex[0];
     flex[1] = flex[0];
     flex[2] = flex[0];
     flex[3] = flex[0];
     flex[4] = flex[0];
 #else
-    smoothedFlex[0] = EMA_ALPHA * normalizeFlex(raw0, flexMin[0], flexMax[0]) + (1.0f - EMA_ALPHA) * smoothedFlex[0];
-    smoothedFlex[1] = EMA_ALPHA * normalizeFlex(raw1, flexMin[1], flexMax[1]) + (1.0f - EMA_ALPHA) * smoothedFlex[1];
-    smoothedFlex[2] = EMA_ALPHA * normalizeFlex(raw2, flexMin[2], flexMax[2]) + (1.0f - EMA_ALPHA) * smoothedFlex[2];
-    smoothedFlex[3] = EMA_ALPHA * normalizeFlex(raw3, flexMin[3], flexMax[3]) + (1.0f - EMA_ALPHA) * smoothedFlex[3];
-    smoothedFlex[4] = EMA_ALPHA * normalizeFlex(raw4, flexMin[4], flexMax[4]) + (1.0f - EMA_ALPHA) * smoothedFlex[4];
+    smoothedFlex[0] = EMA_ALPHA * normalizeFromBaseline(raw0, baseFlex[0]) + (1.0f - EMA_ALPHA) * smoothedFlex[0];
+    smoothedFlex[1] = EMA_ALPHA * normalizeFromBaseline(raw1, baseFlex[1]) + (1.0f - EMA_ALPHA) * smoothedFlex[1];
+    smoothedFlex[2] = EMA_ALPHA * normalizeFromBaseline(raw2, baseFlex[2]) + (1.0f - EMA_ALPHA) * smoothedFlex[2];
+    smoothedFlex[3] = EMA_ALPHA * normalizeFromBaseline(raw3, baseFlex[3]) + (1.0f - EMA_ALPHA) * smoothedFlex[3];
+    smoothedFlex[4] = EMA_ALPHA * normalizeFromBaseline(raw4, baseFlex[4]) + (1.0f - EMA_ALPHA) * smoothedFlex[4];
     flex[0] = smoothedFlex[0];
     flex[1] = smoothedFlex[1];
     flex[2] = smoothedFlex[2];

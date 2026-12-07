@@ -27,31 +27,20 @@ public class DecisionTreeClassifier implements GestureClassifier {
         double middle = f[2];
         double ring   = f[3];
         double little = f[4];
-        double ax     = f[5];
-        double ay     = f[6];
-        double az     = f[7];
-
-        // 1. HELP (Thumbs Up with 5 sensors: thumb straight < 0.45, other fingers bent > 0.55)
-        if (thumb < 0.45 && index > 0.55 && middle > 0.55 && ring > 0.55) {
-            double conf = 0.90 + 0.08 * Math.min(1.0, Math.abs(ay));
-            return new Prediction("HELP", Math.min(0.99, conf));
-        }
-
-        // 2. YES (Closed Fist: fingers bent > 0.55)
-        if (index > 0.55 && middle > 0.55 && ring > 0.55) {
-            double avgBent = (index + middle + ring + little) / 4.0;
-            double conf = 0.88 + 0.10 * Math.min(1.0, avgBent);
+        // 1. YES: Bend Index finger (works for Index-only bend or full closed fist)
+        if (index > 0.55) {
+            double conf = 0.90 + 0.09 * Math.min(1.0, index);
             return new Prediction("YES", Math.min(0.99, conf));
         }
 
-        // 3. OPEN HAND FAMILY (All fingers straight < 0.45)
-        if (thumb < 0.45 && index < 0.45 && middle < 0.45 && ring < 0.45 && little < 0.45) {
-            // HELP via MPU-6050 tilt (also works in 1-flex-sensor mode when hand is tilted)
-            if (Math.abs(ax) > 0.35 || az > 0.65) {
-                double conf = 0.88 + 0.10 * Math.min(1.0, Math.max(Math.abs(ax), az));
-                return new Prediction("HELP", Math.min(0.99, conf));
-            }
-            // HELLO: Open hand upright
+        // 2. HELP: Bend Little (pinky) or Ring finger while Index is straight
+        if (little > 0.55 || ring > 0.55) {
+            double conf = 0.90 + 0.08 * Math.min(1.0, Math.max(little, ring));
+            return new Prediction("HELP", Math.min(0.99, conf));
+        }
+
+        // 3. HELLO: All working fingers straight (open hand)
+        if (index < 0.45 && ring < 0.45 && little < 0.45) {
             return new Prediction("HELLO", 0.95);
         }
 
@@ -77,25 +66,20 @@ public class DecisionTreeClassifier implements GestureClassifier {
             };
             
             inline PredictionResult classifyGesture(const float f[11]) {
-                float thumb  = f[0];
                 float index  = f[1];
-                float middle = f[2];
                 float ring   = f[3];
                 float little = f[4];
-                float ax     = f[5];
-                float az     = f[7];
             
-                // 1. HELP (Thumbs Up)
-                if (thumb < 0.45f && index > 0.55f && middle > 0.55f && ring > 0.55f) {
-                    return {"HELP", 0.95f};
+                // 1. YES: Bend Index finger (or closed fist)
+                if (index > 0.55f) {
+                    return {"YES", 0.95f};
                 }
-                // 2. YES (Closed Fist)
-                if (index > 0.55f && middle > 0.55f && ring > 0.55f) {
-                    return {"YES", 0.94f};
+                // 2. HELP: Bend Little or Ring finger (Index straight)
+                if (little > 0.55f || ring > 0.55f) {
+                    return {"HELP", 0.94f};
                 }
-                // 3. OPEN HAND: HELP (MPU tilt) or HELLO (Upright)
-                if (thumb < 0.45f && index < 0.45f && middle < 0.45f && ring < 0.45f && little < 0.45f) {
-                    if (fabs(ax) > 0.35f || az > 0.65f) return {"HELP", 0.92f};
+                // 3. HELLO: Open hand (all straight)
+                if (index < 0.45f && ring < 0.45f && little < 0.45f) {
                     return {"HELLO", 0.95f};
                 }
                 return {"UNKNOWN", 0.40f};
