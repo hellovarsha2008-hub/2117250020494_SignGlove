@@ -32,52 +32,24 @@ inline PredictionResult classifyGesture(const float f[11]) {
     float ring   = f[3];
     float little = f[4];
     float ax     = f[5];
-    float ay     = f[6];
     float az     = f[7];
-    float pitch  = f[9];
-    float roll   = f[10];
 
-    // 1. WATER (W sign): middle 3 fingers straight up, thumb & little bent
-    if (index < 0.40f && middle < 0.40f && ring < 0.40f && thumb > 0.50f && little > 0.50f) {
-        return {"WATER", 0.94f};
+    // 1. HELP (Thumbs Up)
+    if (thumb < 0.45f && index > 0.55f && middle > 0.55f && ring > 0.55f) {
+        return {"HELP", 0.95f};
     }
 
-    // 2. FIST FAMILY: index, middle, and ring bent
+    // 2. YES (Closed Fist)
     if (index > 0.55f && middle > 0.55f && ring > 0.55f) {
-        // HELP: Thumb upright (thumb < 0.45) with vertical palm (ay > 0.65)
-        if (thumb < 0.45f && ay > 0.65f) {
+        return {"YES", 0.94f};
+    }
+
+    // 3. OPEN HAND: HELP (MPU tilt) or HELLO (Upright)
+    if (thumb < 0.45f && index < 0.45f && middle < 0.45f && ring < 0.45f && little < 0.45f) {
+        if (fabs(ax) > 0.35f || az > 0.65f) {
             return {"HELP", 0.92f};
         }
-        // YES: All fingers bent (thumb > 0.55) with forward nod tilt (az > 0.40)
-        if (thumb > 0.55f && az > 0.40f) {
-            return {"YES", 0.91f};
-        }
-        return {"YES", 0.78f};
-    }
-
-    // 3. NO: Index + Middle snap down onto thumb, ring & little straight
-    if (index > 0.50f && middle > 0.50f && ring < 0.40f && little < 0.40f) {
-        return {"NO", 0.93f};
-    }
-
-    // 4. OPEN HAND FAMILY: all fingers relatively straight (< 0.45)
-    if (thumb < 0.45f && index < 0.45f && middle < 0.45f && ring < 0.45f && little < 0.45f) {
-        // STOP: Palm extended forward directly outward (az > 0.65, ay < 0.50)
-        if (az > 0.65f && ay < 0.50f) {
-            return {"STOP", 0.95f};
-        }
-        // THANK YOU: Flat hand moving forward from chin (pitch tilted forward, ax > 0.25)
-        if (az < 0.10f && (ax > 0.25f || pitch < -10.0f)) {
-            return {"THANK_YOU", 0.91f};
-        }
-        // GOODBYE: Open hand upright with waving roll oscillation (|roll| > 25 degrees)
-        if (fabs(roll) > 25.0f) {
-            return {"GOODBYE", 0.90f};
-        }
-        // HELLO: Open palm facing forward upright (ay > 0.60)
-        if (ay > 0.60f) {
-            return {"HELLO", 0.94f};
-        }
+        return {"HELLO", 0.95f};
     }
 
     return {"UNKNOWN", 0.40f};

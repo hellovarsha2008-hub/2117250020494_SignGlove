@@ -25,29 +25,31 @@ public class GestureService {
     @PostConstruct
     @Transactional
     public void seedInitialGesturesIfEmpty() {
-        if (gestureRepository.count() == 0) {
-            log.info("Seeding initial 8 SignGlove gestures into database...");
-            List<Gesture> defaultGestures = List.of(
-                    new Gesture("HELLO", "Hello", "Open palm facing forward with slight wave", "GREETING",
-                            0.10, 0.10, 0.10, 0.10, 0.10, 0.05, 0.95, 0.20),
-                    new Gesture("HELP", "Help", "Closed fist thumb upright, vertical palm", "EMERGENCY",
-                            0.10, 0.90, 0.90, 0.90, 0.90, 0.00, 0.90, 0.35),
-                    new Gesture("WATER", "Water", "Three middle fingers straight up (W sign)", "ESSENTIAL",
-                            0.85, 0.10, 0.10, 0.10, 0.85, 0.00, 0.98, 0.10),
-                    new Gesture("THANK_YOU", "Thank You", "Flat hand moving forward from chin", "POLITE",
-                            0.10, 0.10, 0.10, 0.10, 0.10, 0.45, 0.70, -0.40),
-                    new Gesture("YES", "Yes", "Closed fist nodding vertically up and down", "COMMON",
-                            0.85, 0.85, 0.85, 0.85, 0.85, 0.00, 0.60, 0.75),
-                    new Gesture("NO", "No", "Index and middle finger snap down onto thumb", "COMMON",
-                            0.20, 0.80, 0.80, 0.10, 0.10, 0.10, 0.90, 0.30),
-                    new Gesture("STOP", "Stop", "Open palm extended firmly outward, fingers straight", "COMMAND",
-                            0.10, 0.10, 0.10, 0.10, 0.10, 0.00, 0.10, 0.98),
-                    new Gesture("GOODBYE", "Goodbye", "Open hand upright with horizontal waving roll", "GREETING",
-                            0.15, 0.15, 0.15, 0.15, 0.15, 0.05, 0.85, 0.40)
-            );
-            gestureRepository.saveAll(defaultGestures);
-            log.info("Successfully seeded 8 default gestures.");
+        List<String> easyThree = List.of("HELLO", "YES", "HELP");
+
+        // Deactivate any old/extra words in the database so only the 3 easy words appear
+        gestureRepository.findAll().forEach(g -> {
+            boolean shouldBeActive = easyThree.contains(g.getGestureCode());
+            if (g.isActive() != shouldBeActive) {
+                g.setActive(shouldBeActive);
+                gestureRepository.save(g);
+            }
+        });
+
+        // Ensure the 3 easy flex-sensor + MPU6050 words exist
+        if (gestureRepository.findByGestureCode("HELLO").isEmpty()) {
+            gestureRepository.save(new Gesture("HELLO", "Hello", "Open hand, all fingers straight", "GREETING",
+                    0.10, 0.10, 0.10, 0.10, 0.10, 0.05, 0.95, 0.20));
         }
+        if (gestureRepository.findByGestureCode("YES").isEmpty()) {
+            gestureRepository.save(new Gesture("YES", "Yes", "Closed fist, all fingers bent", "COMMON",
+                    0.85, 0.85, 0.85, 0.85, 0.85, 0.00, 0.60, 0.75));
+        }
+        if (gestureRepository.findByGestureCode("HELP").isEmpty()) {
+            gestureRepository.save(new Gesture("HELP", "Help", "Thumbs up (or open hand tilted)", "EMERGENCY",
+                    0.10, 0.90, 0.90, 0.90, 0.90, 0.00, 0.90, 0.35));
+        }
+        log.info("Synced SignGlove vocabulary to 3 easy gestures: HELLO, YES, HELP.");
     }
 
     public List<Gesture> getAllActiveGestures() {

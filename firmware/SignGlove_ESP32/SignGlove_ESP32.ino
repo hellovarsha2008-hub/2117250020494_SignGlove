@@ -16,6 +16,8 @@
  */
 
 #include <WiFi.h>
+#include <WebServer.h>
+#include <Preferences.h>
 #include <WebSocketsClient.h>
 #include <Wire.h>
 #include <ArduinoJson.h>
@@ -36,36 +38,34 @@ inline PredictionResult classifyGesture(const float f[11]) {
     float ring   = f[3];
     float little = f[4];
     float ax     = f[5];
-    float ay     = f[6];
     float az     = f[7];
-    float pitch  = f[9];
-    float roll   = f[10];
 
-    if (index < 0.38f && middle < 0.38f && ring < 0.38f && thumb > 0.48f && little > 0.48f) {
-        return {"WATER", 0.94f};
+    // 1. HELP (Thumbs Up)
+    if (thumb < 0.45f && index > 0.55f && middle > 0.55f && ring > 0.55f) {
+        return {"HELP", 0.95f};
     }
+    // 2. YES (Closed Fist)
     if (index > 0.55f && middle > 0.55f && ring > 0.55f) {
-        if (thumb < 0.42f && ay > 0.65f) return {"HELP", 0.95f};
-        if (thumb > 0.55f && (az > 0.40f || pitch > 15.0f)) return {"YES", 0.93f};
-        return {"YES", 0.80f};
+        return {"YES", 0.94f};
     }
-    if (index > 0.50f && middle > 0.50f && ring < 0.35f && little < 0.35f) {
-        return {"NO", 0.94f};
-    }
-    if (thumb < 0.40f && index < 0.40f && middle < 0.40f && ring < 0.40f && little < 0.40f) {
-        if (az > 0.60f && ay < 0.55f) return {"STOP", 0.96f};
-        if (ax > 0.25f || az < -0.15f || pitch < -10.0f) return {"THANK_YOU", 0.93f};
-        if (ax > 0.18f && ay > 0.60f) return {"GOODBYE", 0.92f};
-        if (ay > 0.65f) return {"HELLO", 0.95f};
+    // 3. OPEN HAND: HELP (MPU tilt) or HELLO (Upright)
+    if (thumb < 0.45f && index < 0.45f && middle < 0.45f && ring < 0.45f && little < 0.45f) {
+        if (fabs(ax) > 0.35f || az > 0.65f) return {"HELP", 0.92f};
+        return {"HELLO", 0.95f};
     }
     return {"UNKNOWN", 0.40f};
 }
 
-const char* WIFI_SSID     = "RIT HOSTEL";
-const char* WIFI_PASSWORD = "rit#1432";
-const char* WS_HOST       = "172.15.14.70";
-const int   WS_PORT       = 8080;
-const char* WS_PATH       = "/ws/sensors";
+// Default fallback credentials (overridden by saved Wi-Fi Portal settings in flash)
+String wifiSsid = "RIT HOSTEL";
+String wifiPass = "rit#1432";
+String wsHost   = "172.15.14.70";
+const int   WS_PORT = 8080;
+const char* WS_PATH = "/ws/sensors";
+
+Preferences prefs;
+WebServer configServer(80);
+bool apPortalActive = false;
 
 const int PIN_FLEX_THUMB  = 36;
 const int PIN_FLEX_INDEX  = 39;
@@ -172,10 +172,106 @@ void webSocketEvent(WStype_t type, uint8_t * payload, size_t length) {
   }
 }
 
+void loadSavedWifi() {
+  prefs.begin("signglove", true);
+  String s = prefs.getString("ssid", "");
+  String p = prefs.getString("pass", "");
+  String h = prefs.getString("host", "");
+  prefs.end();
+  if (s.length() > 0) wifiSsid = s;
+  if (p.length() > 0) wifiPass = p;
+  if (h.length() > 0) wsHost   = h;
+}
+
+void saveWifiConfig(const String& s, const String& p, const String& h) {
+  prefs.begin("signglove", false);
+  prefs.putString("ssid", s);
+  prefs.putString("pass", p);
+  prefs.putString("host", h);
+  prefs.end();
+  wifiSsid = s;
+  wifiPass = p;
+  wsHost   = h;
+}
+
+void startConfigPortal() {
+  if (apPortalActive) return;
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP("SignGlove-Setup");
+  apPortalActive = true;
+
+  configServer.on("/", HTTP_GET, []() {
+    int n = WiFi.scanNetworks();
+    String options = "";
+    for (int i = 0; i < n; i++) {
+      String ssid = WiFi.SSID(i);
+      options += "<option value='" + ssid + "'>" + ssid + " (" + String(WiFi.RSSI(i)) + " dBm)</option>";
+    }
+    String html = "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
+      "<title>SignGlove Wi-Fi Setup</title>"
+      "<style>body{font-family:sans-serif;max-width:420px;margin:24px auto;padding:16px;background:#f8fafc}"
+      "input,select,button{width:100%;padding:10px;margin:6px 0 14px;box-sizing:border-box;border-radius:6px;border:1px solid #cbd5e1}"
+      "button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer}</style></head><body>"
+      "<h2>SignGlove Wi-Fi Setup</h2>"
+      "<form method='POST' action='/save'>"
+      "<label>Nearby Wi-Fi Networks</label><select onchange=\"document.getElementById('s').value=this.value\">"
+      "<option value=''>-- Pick a network or type below --</option>" + options + "</select>"
+      "<label>Wi-Fi Name (SSID)</label><input id='s' name='ssid' value='" + wifiSsid + "' required>"
+      "<label>Wi-Fi Password</label><input name='pass' type='password' placeholder='Leave blank if open'>"
+      "<label>Laptop IP (Backend Host)</label><input name='host' value='" + wsHost + "' required>"
+      "<button type='submit'>Save &amp; Connect</button></form></body></html>";
+    configServer.send(200, "text/html", html);
+  });
+
+  configServer.on("/save", HTTP_POST, []() {
+    String s = configServer.arg("ssid");
+    String p = configServer.arg("pass");
+    String h = configServer.arg("host");
+    saveWifiConfig(s, p, h);
+    configServer.send(200, "text/html", "<h3>Saved! Connecting to " + s + "...</h3><p>You can close this page.</p>");
+    delay(800);
+    ESP.restart();
+  });
+
+  configServer.begin();
+  Serial.println("\n[WiFi Portal] Connect to Wi-Fi 'SignGlove-Setup' and open http://192.168.4.1");
+}
+
+void handleSerialConfig() {
+  if (!Serial.available()) return;
+  String cmd = Serial.readStringUntil('\n');
+  cmd.trim();
+  if (cmd.startsWith("WIFI:")) {
+    // Format: WIFI:MySSID,MyPassword,192.168.1.50
+    String body = cmd.substring(5);
+    int c1 = body.indexOf(',');
+    int c2 = body.indexOf(',', c1 + 1);
+    if (c1 > 0 && c2 > c1) {
+      String s = body.substring(0, c1);
+      String p = body.substring(c1 + 1, c2);
+      String h = body.substring(c2 + 1);
+      saveWifiConfig(s, p, h);
+      Serial.println("[WiFi] Saved via Serial! Restarting...");
+      delay(500);
+      ESP.restart();
+    } else {
+      Serial.println("[WiFi] Use format: WIFI:SSID,PASSWORD,LAPTOP_IP");
+    }
+  } else if (cmd == "RESETWIFI") {
+    prefs.begin("signglove", false);
+    prefs.clear();
+    prefs.end();
+    Serial.println("[WiFi] Cleared saved Wi-Fi! Restarting...");
+    delay(500);
+    ESP.restart();
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   delay(800);
   Serial.println("\n--- Starting SignGlove ESP-32S ---");
+  loadSavedWifi();
 
   pinMode(PIN_FLEX_THUMB, INPUT);
   pinMode(PIN_FLEX_INDEX, INPUT);
@@ -187,11 +283,11 @@ void setup() {
   initMPU6050();
 
   Serial.print("Connecting to Wi-Fi: ");
-  Serial.println(WIFI_SSID);
+  Serial.println(wifiSsid);
   WiFi.mode(WIFI_STA);
   WiFi.disconnect(true);
   delay(100);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   unsigned long wifiStart = millis();
   while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart < 10000)) {
     delay(500);
@@ -199,30 +295,36 @@ void setup() {
   }
   if (WiFi.status() == WL_CONNECTED) {
     Serial.println("\nWiFi connected! ESP32 IP: " + WiFi.localIP().toString());
-    Serial.printf("Connecting WebSocket to ws://%s:%d%s\n", WS_HOST, WS_PORT, WS_PATH);
-    webSocket.begin(WS_HOST, WS_PORT, WS_PATH);
+    Serial.printf("Connecting WebSocket to ws://%s:%d%s\n", wsHost.c_str(), WS_PORT, WS_PATH);
+    webSocket.begin(wsHost.c_str(), WS_PORT, WS_PATH);
     webSocket.onEvent(webSocketEvent);
     webSocket.setReconnectInterval(3000);
     wsInitialized = true;
   } else {
-    Serial.println("\n[WiFi] Timeout after 10s (will retry in background).");
+    Serial.println("\n[WiFi] Could not connect to '" + wifiSsid + "'. Starting setup portal...");
+    startConfigPortal();
   }
 }
 
 void loop() {
   unsigned long now = millis();
+  handleSerialConfig();
+  if (apPortalActive) {
+    configServer.handleClient();
+  }
+
   if (WiFi.status() == WL_CONNECTED) {
     if (!wsInitialized) {
       Serial.println("\n[WiFi] Reconnected! ESP32 IP: " + WiFi.localIP().toString());
-      webSocket.begin(WS_HOST, WS_PORT, WS_PATH);
+      webSocket.begin(wsHost.c_str(), WS_PORT, WS_PATH);
       webSocket.onEvent(webSocketEvent);
       webSocket.setReconnectInterval(3000);
       wsInitialized = true;
     }
     webSocket.loop();
-  } else if (now - lastWifiRetry >= 8000) {
+  } else if (now - lastWifiRetry >= 10000) {
     lastWifiRetry = now;
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   }
 
   if (now - lastSampleTime >= SAMPLE_INTERVAL_MS) {
@@ -245,10 +347,12 @@ void loop() {
     flex[3] = flex[0];
     flex[4] = flex[0];
 #else
+    smoothedFlex[0] = EMA_ALPHA * normalizeFlex(raw0, flexMin[0], flexMax[0]) + (1.0f - EMA_ALPHA) * smoothedFlex[0];
     smoothedFlex[1] = EMA_ALPHA * normalizeFlex(raw1, flexMin[1], flexMax[1]) + (1.0f - EMA_ALPHA) * smoothedFlex[1];
     smoothedFlex[2] = EMA_ALPHA * normalizeFlex(raw2, flexMin[2], flexMax[2]) + (1.0f - EMA_ALPHA) * smoothedFlex[2];
     smoothedFlex[3] = EMA_ALPHA * normalizeFlex(raw3, flexMin[3], flexMax[3]) + (1.0f - EMA_ALPHA) * smoothedFlex[3];
     smoothedFlex[4] = EMA_ALPHA * normalizeFlex(raw4, flexMin[4], flexMax[4]) + (1.0f - EMA_ALPHA) * smoothedFlex[4];
+    flex[0] = smoothedFlex[0];
     flex[1] = smoothedFlex[1];
     flex[2] = smoothedFlex[2];
     flex[3] = smoothedFlex[3];

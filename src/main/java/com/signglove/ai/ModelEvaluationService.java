@@ -20,7 +20,7 @@ public class ModelEvaluationService {
     private final KnnClassifier knn;
 
     private static final List<String> GESTURES = List.of(
-            "HELLO", "HELP", "WATER", "THANK_YOU", "YES", "NO", "STOP", "GOODBYE"
+            "HELLO", "YES", "HELP"
     );
 
     public ModelEvaluationService(DecisionTreeClassifier decisionTree, KnnClassifier knn) {

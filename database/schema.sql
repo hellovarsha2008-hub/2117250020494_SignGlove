@@ -123,12 +123,7 @@ CREATE TABLE IF NOT EXISTS `practice_records` (
 INSERT INTO `gestures` 
 (`gesture_code`, `display_label`, `description`, `category`, `icon_name`, `flex_thumb_expected`, `flex_index_expected`, `flex_middle_expected`, `flex_ring_expected`, `flex_little_expected`, `accel_x_expected`, `accel_y_expected`, `accel_z_expected`)
 VALUES
-('HELLO', 'Hello', 'Open palm facing forward with slight wave motion', 'GREETING', 'hand-wave', 0.10, 0.10, 0.10, 0.10, 0.10, 0.05, 0.95, 0.20),
-('HELP', 'Help', 'Closed fist thumb upright, tap resting hand', 'EMERGENCY', 'hand-holding-medical', 0.10, 0.90, 0.90, 0.90, 0.90, 0.00, 0.90, 0.35),
-('WATER', 'Water', 'Three middle fingers straight up forming W, thumb and pinky tucked', 'ESSENTIAL', 'faucet', 0.85, 0.10, 0.10, 0.10, 0.85, 0.00, 0.98, 0.10),
-('THANK_YOU', 'Thank You', 'Flat hand starting from chin moving forward', 'POLITE', 'smile', 0.10, 0.10, 0.10, 0.10, 0.10, 0.45, 0.70, -0.40),
-('YES', 'Yes', 'Closed fist nodding vertically up and down', 'COMMON', 'thumbs-up', 0.85, 0.85, 0.85, 0.85, 0.85, 0.00, 0.60, 0.75),
-('NO', 'No', 'Index and middle finger snap down onto thumb', 'COMMON', 'hand-back-fist', 0.20, 0.80, 0.80, 0.10, 0.10, 0.10, 0.90, 0.30),
-('STOP', 'Stop', 'Open palm extended firmly outward, fingers straight', 'COMMAND', 'hand-fist', 0.10, 0.10, 0.10, 0.10, 0.10, 0.00, 0.10, 0.98),
-('GOODBYE', 'Goodbye', 'Open hand upright with horizontal waving motion', 'GREETING', 'hand', 0.15, 0.15, 0.15, 0.15, 0.15, 0.05, 0.85, 0.40)
+('HELLO', 'Hello', 'Open hand, all fingers straight', 'GREETING', 'hand-wave', 0.10, 0.10, 0.10, 0.10, 0.10, 0.05, 0.95, 0.20),
+('YES', 'Yes', 'Closed fist, all fingers bent', 'COMMON', 'thumbs-up', 0.85, 0.85, 0.85, 0.85, 0.85, 0.00, 0.60, 0.75),
+('HELP', 'Help', 'Thumbs up (or open hand tilted)', 'EMERGENCY', 'hand-holding-medical', 0.10, 0.90, 0.90, 0.90, 0.90, 0.00, 0.90, 0.35)
 ON DUPLICATE KEY UPDATE `display_label` = VALUES(`display_label`);

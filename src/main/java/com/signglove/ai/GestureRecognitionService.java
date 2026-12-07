@@ -42,13 +42,8 @@ public class GestureRecognitionService {
     // Map gesture codes to readable display titles
     private static final Map<String, String> DISPLAY_NAMES = Map.of(
             "HELLO", "Hello",
-            "HELP", "Help",
-            "WATER", "Water",
-            "THANK_YOU", "Thank You",
             "YES", "Yes",
-            "NO", "No",
-            "STOP", "Stop",
-            "GOODBYE", "Goodbye"
+            "HELP", "Help"
     );
 
     public GestureRecognitionService(
